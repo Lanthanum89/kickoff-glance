@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Kick-off</string>
+    <string name="widget_description">The pitch, the ball and what to do</string>
+    <string name="widget_loading">Warming up.</string>
+</resources>
