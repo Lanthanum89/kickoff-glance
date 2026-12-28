@@ -7,7 +7,11 @@ as one picture and one short sentence.
 It is a display only, not a medical device, and never a basis for treatment decisions. The CGM's own app, the
 phone it is paired with and the grown-ups' own app stay the real alarm.
 
-**Status: scope only. Nothing is built yet.**
+**Status: first build. It passes its tests, and has not yet been tried on a phone.**
+
+<img src="docs/screens.png" alt="Six screens: Game on with the ball rolling, a bit high with the ball in the air, time out with a whistle, get a grown-up now on a red sky, an empty grey pitch, and game on at night">
+
+The readings in these pictures are made up.
 
 ## What the child sees
 
@@ -15,18 +19,21 @@ One screen, no scrolling, no menus. A pitch, a ball, the number, and one sentenc
 
 | State (same limits as CGM Glance) | Picture | Words (draft, to be agreed) |
 |---|---|---|
-| In range, 3.9 to 10.0 | Green pitch, ball rolling | "Game on!" |
-| High, 10.1 to 13.8 | Pitch stays calm, ball up high | "A bit high. A grown-up will sort it." |
-| Very high, 13.9 and over | Ball right up in the air | "Tell a grown-up." |
-| Low or low soon, 3.0 to 3.8 or heading under 3.9 | Referee's whistle, play stopped | "Time out. Tell a grown-up." |
-| Very low, under 3.0 | Whistle, whole screen changes | "Get a grown-up now." |
-| No reading for 15 minutes | Empty pitch | "Can't see the ball. Ask a grown-up." |
+| In range: 3.9 up to the top of the feed's target range, usually 10.0 | Blue sky, ball rolling | "Game on!" |
+| High: above the target range, under 13.9 | Sky stays blue, ball in the air | "A bit high. A grown-up will sort it." |
+| Very high, 13.9 and over | Amber sky, ball right up in the air | "Tell a grown-up." |
+| Low or low soon, 3.0 to 3.8 or heading under 3.9 | Amber sky, a whistle, ball still | "Time out. Tell a grown-up." |
+| Very low, under 3.0 | Red sky, a bigger whistle | "Get a grown-up now." |
+| No reading for 15 minutes | Grey sky, empty pitch | "Can't see the ball. Ask a grown-up." |
 
-- **The ball is the trend arrow:** rolling along the ground when steady, climbing or dropping when the reading is.
+- **The ball is the trend arrow:** rolling along the ground when steady, climbing or dropping when the reading is,
+  with an arrow beside it that points the same way as the grown-ups' arrow.
+- **Below the feed's target but not under 3.9** is "below range" in CGM Glance. Here it is still "Game on!", because
+  there is nothing for the child to do about it.
 - **The number is shown,** in mmol/L, smaller than the picture. A grown-up can hide it.
 - **Tap to hear it:** the sentence is read aloud by the phone's own voice, offline, for a child who is still learning to read.
 - **Light by day, Dark from sunset,** as in CGM Glance, so it doesn't light up a bedroom.
-- **Home screen widget:** the same picture, small.
+- **Home screen widget:** the same picture, small, with the sentence beside it.
 
 ## Rules for the design
 
@@ -51,9 +58,11 @@ Behind a gate a young child won't pass by accident (press and hold, then a sum).
 
 - the share link
 - show or hide the number
-- whether highs say anything at all
-- nudges: off, or low and low soon only
-- kit colours can also be changed from the child's screen
+- whether a high says anything (very high always does)
+- the nudge for a low or a low on its way, on or off
+- what the reading is right now in plain figures, and any problem reaching the feed
+
+It shuts itself whenever the app leaves the screen. The kit and the ball are chosen on the child's screen.
 
 ## Privacy
 
@@ -62,23 +71,28 @@ Behind a gate a young child won't pass by accident (press and hold, then a sum).
 - Pictures in this repo use made-up readings.
 - The share link stays on the phone, and the app only contacts the server in that link. No analytics, no accounts.
 
-## How it will be built
+## How it works
 
-- A new app (`io.github.lanthanum89.kickoff`) so it installs beside CGM Glance.
-- Copied from CGM Glance with their tests: `Glucose.kt` (the rules), `Feed.kt`, `Background.kt`, and a slimmer
-  `Store.kt` and `Widget.kt`. The limits (3.0, 3.9, 13.9, low soon, 15 minutes to "no data") must stay the same as
-  CGM Glance, so the child's screen and the grown-up's never disagree. A test will pin them.
-- New: one Compose screen that draws the pitch and ball, the grown-up corner, and the spoken sentence.
-- Android 12 or later, Kotlin and Compose, no new dependencies.
+- `Glucose.kt`: the rules, copied from CGM Glance and cut down, plus which picture each reading gets. Unit tested,
+  with one test that pins the limits (3.0, 3.9, 13.9, low soon, 15 minutes to "can't see the ball") to CGM Glance's.
+- `Feed.kt`, `Store.kt`, `Background.kt`: reading the share link, what the phone remembers, and fetching in the background. Also from CGM Glance.
+- `Scene.kt`: draws the pitch, ball, whistle and kit. The screen, the widget and the tests share it.
+- `KidScreen.kt`, `GrownUps.kt`, `MainActivity.kt`: the child's screen, the grown-up corner and its gate, and reading aloud.
+- `Widget.kt`: the home screen widget.
 
-Order of work:
+## Build
 
-1. Core copied over, with tests passing.
-2. The child's screen with all six states, checked with made-up readings.
-3. Grown-up corner and the gate.
-4. Widget.
-5. Tap to hear, kit colours.
-6. Later, if wanted: a bedside screen saver.
+Needs JDK 17, Gradle 8.14.3 and the Android SDK. Android 12 or later on the phone.
+
+    gradle testDebugUnitTest lintDebug
+
+The tests also draw every state and save the pictures to `app/build/shots`, so the screens can be looked at without
+a phone. Pushing to `main` or opening a pull request runs the same tests. Nothing signs or publishes an APK yet.
+
+## Not built yet
+
+- A signed APK and releases.
+- A bedside screen saver.
 
 ## To decide
 
