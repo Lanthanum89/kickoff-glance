@@ -7,7 +7,7 @@ as one picture and one short sentence.
 It is a display only, not a medical device, and never a basis for treatment decisions. The CGM's own app, the
 phone it is paired with and the grown-ups' own app stay the real alarm.
 
-**Status: first build. It passes its tests, and has not yet been tried on a phone.**
+**Status: first build. It passes its tests, and is being tried on a phone.**
 
 <img src="docs/screens.png" alt="Eight screens. Four show a big number over a line marked low, in range and high: 5.5 game on, 13.1 a bit high, 3.7 time out with a whistle, 2.8 get a grown-up now on a red sky. Then an empty grey pitch with no number, 6.7 game on at night on a dark card, game on in daylight with the number switched off, and 6.7 game on with a second plate that says new pod soon">
 
@@ -87,18 +87,31 @@ It shuts itself whenever the app leaves the screen. The kit and the ball are cho
 - `KidScreen.kt`, `GrownUps.kt`, `MainActivity.kt`: the child's screen, the grown-up corner and its gate, and reading aloud.
 - `Widget.kt`: the home screen widget.
 
+## Install
+
+Needs Android 12 or later and your own Nocturne share link.
+
+1. Add this repo's address to [Obtainium](https://github.com/ImranR98/Obtainium), or download `kickoff.apk` from Releases.
+2. Open the app (it's called Kick-off), paste the share link and allow notifications.
+3. In the grown-up corner, tap **Allow updates**, so the phone doesn't stop it while it sleeps.
+4. Add the Kick-off widget to the home screen.
+
+To get back to the grown-up corner later, press and hold **Grown-ups** for two seconds, then answer the sum.
+
 ## Build
 
-Needs JDK 17, Gradle 8.14.3 and the Android SDK. Android 12 or later on the phone.
+Pushing to `main` tests, lints, signs and publishes `kickoff.apk` as a release, unless only the README, licence or
+`docs` changed. A pull request is tested and linted too, but not signed or published.
 
-    gradle testDebugUnitTest lintDebug
-
+To build on your own computer, install Gradle 8.14.3 and JDK 17, then run `gradle testDebugUnitTest assembleDebug`.
 The tests also draw every state and save the pictures to `app/build/shots`, so the screens can be looked at without
-a phone. Pushing to `main` or opening a pull request runs the same tests. Nothing signs or publishes an APK yet.
+a phone.
+
+Signing uses the `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` secrets. Updates only install over the top when they are
+signed with the same key, so keep a backup of it.
 
 ## Not built yet
 
-- A signed APK and releases.
 - A bedside screen saver.
 
 ## To decide
