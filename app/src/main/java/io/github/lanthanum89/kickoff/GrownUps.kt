@@ -99,6 +99,10 @@ fun GrownUps(
                     }
                 )
                 Text("Target range from the feed: ${mmol(snapshot.band.low)} to ${mmol(snapshot.band.high)} mmol/L.")
+                val sensor = sensorLife(snapshot.sensorStart, now)
+                val pod = podLife(snapshot.podStart, now)
+                Text(changeDetail("sensor", sensor, dayClock((snapshot.sensorStart ?: 0) + SENSOR_MS)))
+                Text(changeDetail("pod", pod, dayClock((snapshot.podStart ?: 0) + POD_MS)))
                 snapshot.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (!notifyOk) {
                     Text("Notifications are off, so there will be no nudges.", color = MaterialTheme.colorScheme.error)
@@ -132,13 +136,19 @@ fun GrownUps(
             if (settings.link != null) {
                 HorizontalDivider()
                 Text("What the screen shows", style = MaterialTheme.typography.titleLarge)
-                Toggle("Show the number", "In mmol/L, under the sentence.", settings.showNumber) { on -> Store.change { it.copy(showNumber = on) } }
+                Toggle("Show the number", "Big, in mmol/L, with a line under it that shows where it sits between low and high.", settings.showNumber) { on -> Store.change { it.copy(showNumber = on) } }
                 Toggle(
                     "Say when it's a bit high", "Off, and high looks the same as in range. Very high (13.9 and over) always shows.", settings.highsSpeak,
                 ) { on -> Store.change { it.copy(highsSpeak = on) } }
                 Toggle(
                     "Nudge for a low", "A notification that says \"${Play.TIME_OUT.words}\" for a low, or one on its way.", settings.nudges,
                 ) { on -> Store.change { it.copy(nudges = on) } }
+                Toggle(
+                    "Show sensor and pod changes",
+                    "\"${changeWords("pod", Life(Stage.SOON, 0, 0))}\" in the last 12 hours of a pod and the last day of a sensor, then " +
+                        "\"${changeWords("pod", Life(Stage.DUE, 0, 0))}\" once it has run out. Read from the changes logged in the feed (Dexcom G7, Omnipod).",
+                    settings.showChanges,
+                ) { on -> Store.change { it.copy(showChanges = on) } }
                 Text("The kit and the ball are chosen on the pitch, with the two round buttons.")
             }
         }

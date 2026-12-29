@@ -14,11 +14,12 @@
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="9"
         android:gravity="center" android:orientation="vertical" android:padding="8dp">
 
+        <TextView android:id="@+id/number" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="@font/rounded_bold" android:includeFontPadding="false" android:textColor="#1B1B1B"
+            android:textSize="38sp" />
+
         <TextView android:id="@+id/words" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:fontFamily="@font/rounded_bold" android:gravity="center" android:maxLines="3"
-            android:text="@string/widget_loading" android:textColor="#1B1B1B" android:textSize="17sp" />
-
-        <TextView android:id="@+id/number" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:fontFamily="@font/rounded_bold" android:textColor="#BF1B1B1B" android:textSize="18sp" />
+            android:text="@string/widget_loading" android:textColor="#1B1B1B" android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

@@ -42,13 +42,14 @@ class ScreenTest {
         var said = 0
         var asked = 0
         var kit = 0
+        val changes = emptyList<String>()
         fun show() = rule.setContent {
             val c = current(readings, now)
-            KidScreen(play(c, FALLBACK_BAND, settings.highsSpeak), c, settings, night, onSpeak = { said++ }, onKit = { kit++ }, onBall = {}, onGrownUps = { asked++ })
+            KidScreen(play(c, FALLBACK_BAND, settings.highsSpeak), c, FALLBACK_BAND, changes, settings, night, onSpeak = { said++ }, onKit = { kit++ }, onBall = {}, onGrownUps = { asked++ })
         }
         show()
         rule.mainClock.autoAdvance = false // the ball rolls for ever, so the clock is stepped by hand
-        rule.onNodeWithContentDescription("Game on! 5.5, steady.").assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("5.5, steady. Game on!").assertIsDisplayed().performClick()
         assertEquals(1, said)
         rule.onNodeWithContentDescription("Change kit. Now Red").performClick()
         assertEquals(1, kit)
@@ -58,11 +59,11 @@ class ScreenTest {
         save("screen_game_on")
     }
 
-    private fun picture(name: String, readings: List<Reading>, settings: Settings = Settings(link = "https://example.test"), night: Boolean = false, late: Long = 0) {
+    private fun picture(name: String, readings: List<Reading>, settings: Settings = Settings(link = "https://example.test"), night: Boolean = false, late: Long = 0, changes: List<String> = emptyList()) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             val c = current(readings, now + late)
-            KidScreen(play(c, FALLBACK_BAND, settings.highsSpeak), c, settings, night, {}, {}, {}, {})
+            KidScreen(play(c, FALLBACK_BAND, settings.highsSpeak), c, FALLBACK_BAND, changes, settings, night, {}, {}, {}, {})
         }
         rule.mainClock.advanceTimeBy(500)
         save(name)
@@ -73,12 +74,19 @@ class ScreenTest {
     @Test fun timeOut() = picture("screen_time_out", run(90.0, 82.0, 75.0, 70.0, 66.0), Settings(link = "x", kit = 1, ball = 1))
     @Test fun veryLow() = picture("screen_very_low", run(70.0, 64.0, 58.0, 54.0, 50.0))
     @Test fun noBall() = picture("screen_no_ball", run(100.0, 100.0, 100.0), late = HOUR)
-    @Test fun nightNoNumber() = picture("screen_night", run(120.0, 120.0, 120.0, 120.0, 120.0), Settings(link = "x", showNumber = false, kit = 5), night = true)
+    @Test fun night() = picture("screen_night", run(120.0, 120.0, 120.0, 120.0, 120.0), Settings(link = "x", kit = 5), night = true)
+    @Test fun numberOff() = picture("screen_number_off", run(120.0, 120.0, 120.0, 120.0, 120.0), Settings(link = "x", showNumber = false))
+
+    @Test fun podSoon() = picture("screen_pod_soon", run(120.0, 120.0, 120.0, 120.0, 120.0), changes = listOf(changeWords("pod", podLife(now - 61 * HOUR, now))!!))
+    @Test fun bothDue() = picture(
+        "screen_both_due", run(190.0, 200.0, 212.0, 224.0, 236.0),
+        changes = listOf(changeWords("sensor", sensorLife(now - 241 * HOUR, now))!!, changeWords("pod", podLife(now - 73 * HOUR, now))!!),
+    )
 
     @Test fun grownUpCorner() {
         rule.setContent {
             MaterialTheme {
-                GrownUps(Settings(link = "https://example.test"), Snapshot(readings = run(100.0, 100.0, 100.0, 100.0, 104.0), fetchedAt = now), now, batteryOk = false, notifyOk = true, onBack = {}, onLink = {}, onBattery = {}, onNotify = {})
+                GrownUps(Settings(link = "https://example.test"), Snapshot(readings = run(100.0, 100.0, 100.0, 100.0, 104.0), fetchedAt = now, sensorStart = now - 4 * DAY, podStart = now - 61 * HOUR), now, batteryOk = false, notifyOk = true, onBack = {}, onLink = {}, onBattery = {}, onNotify = {})
             }
         }
         save("corner")

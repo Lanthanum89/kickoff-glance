@@ -144,8 +144,8 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 KidScreen(
-                    play, snapshot.current(now), settings, night,
-                    onSpeak = { say(play.words) },
+                    play, snapshot.current(now), snapshot.band, settings.changes(snapshot, now), settings, night,
+                    onSpeak = { say((listOf(spoken(play, snapshot.current(now), settings.showNumber)) + settings.changes(snapshot, now)).joinToString(" ")) },
                     onKit = { Store.change { it.copy(kit = (it.kit + 1) % KITS.size) } },
                     onBall = { Store.change { it.copy(ball = (it.ball + 1) % Ball.entries.size) } },
                     onGrownUps = { atGate = true },
