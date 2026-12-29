@@ -9,13 +9,13 @@ phone it is paired with and the grown-ups' own app stay the real alarm.
 
 **Status: first build. It passes its tests, and has not yet been tried on a phone.**
 
-<img src="docs/screens.png" alt="Six screens: Game on with the ball rolling, a bit high with the ball in the air, time out with a whistle, get a grown-up now on a red sky, an empty grey pitch, and game on at night">
+<img src="docs/screens.png" alt="Eight screens. Four show a big number over a line marked low, in range and high: 5.5 game on, 13.1 a bit high, 3.7 time out with a whistle, 2.8 get a grown-up now on a red sky. Then an empty grey pitch with no number, 6.7 game on at night on a dark card, game on in daylight with the number switched off, and 6.7 game on with a second plate that says new pod soon">
 
 The readings in these pictures are made up.
 
 ## What the child sees
 
-One screen, no scrolling, no menus. A pitch, a ball, the number, and one sentence.
+One screen, no scrolling, no menus. The number, a line that shows where it sits, one sentence, and a pitch with a ball.
 
 | State (same limits as CGM Glance) | Picture | Words (draft, to be agreed) |
 |---|---|---|
@@ -30,7 +30,11 @@ One screen, no scrolling, no menus. A pitch, a ball, the number, and one sentenc
   with an arrow beside it that points the same way as the grown-ups' arrow.
 - **Below the feed's target but not under 3.9** is "below range" in CGM Glance. Here it is still "Game on!", because
   there is nothing for the child to do about it.
-- **The number is shown,** in mmol/L, smaller than the picture. A grown-up can hide it.
+- **The number comes first,** big, in mmol/L, so the child learns their levels. Under it a line marks where it sits:
+  low, in range or high, with 3.9 and the top of the target range written where the parts meet. A grown-up can hide both.
+- **Sensor and pod changes:** a second plate says "New pod soon." in a pod's last 12 hours and "New sensor soon." in a
+  sensor's last day, then "Time for a new pod. Tell a grown-up." once it has run out. Read from the changes logged in
+  the feed, for a Dexcom G7 and an Omnipod, with CGM Glance's figures. Nothing shows if the feed has no change logged.
 - **Tap to hear it:** the sentence is read aloud by the phone's own voice, offline, for a child who is still learning to read.
 - **Light by day, Dark from sunset,** as in CGM Glance, so it doesn't light up a bedroom.
 - **Home screen widget:** the same picture, small, with the sentence beside it.
@@ -39,6 +43,8 @@ One screen, no scrolling, no menus. A pitch, a ball, the number, and one sentenc
 
 These matter more than the theme.
 
+- **The number is there to be understood, not judged.** The line says where it sits and nothing more. No part of it
+  is called good or bad, and nothing is counted, kept or compared with yesterday.
 - **A reading is never a score.** No goals, points, streaks, stars or league tables for being in range. The child
   can't control the number, and shouldn't feel they lost when it is high or low.
 - **No yellow or red cards.** In football a card means you did something wrong. Highs and lows are not fouls.
@@ -50,7 +56,7 @@ These matter more than the theme.
 ## What is left out of CGM Glance
 
 Statistics, GMI and HbA1c, time in range, delta, the explorable graph, bolus and carbs, insulin and carbs on
-board, sensor and pod life, the recheck timer, mg/dL, the twelve fonts and the colour editor.
+board, the sensor and pod countdown bars and pod nudges, the recheck timer, mg/dL, the twelve fonts and the colour editor.
 
 ## Grown-up corner
 
@@ -59,6 +65,7 @@ Behind a gate a young child won't pass by accident (press and hold, then a sum).
 - the share link
 - show or hide the number
 - whether a high says anything (very high always does)
+- whether sensor and pod changes show on the child's screen, and how long each has left
 - the nudge for a low or a low on its way, on or off
 - what the reading is right now in plain figures, and any problem reaching the feed
 

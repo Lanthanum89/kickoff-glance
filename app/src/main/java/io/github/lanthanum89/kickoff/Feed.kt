@@ -12,7 +12,7 @@ import java.net.URL
 import java.net.UnknownHostException
 import kotlin.math.ceil
 
-// Copied from CGM Glance (Feed.kt), keeping only the readings and the target band.
+// Copied from CGM Glance (Feed.kt), keeping the readings, the target band, and the sensor and pod changes.
 
 /** The message is safe to show: it never contains the share link. */
 class FeedException(message: String) : Exception(message)
@@ -42,6 +42,17 @@ fun parseBand(body: String): Band? {
     return if (lo in 1.0..hi) Band(lo, hi) else null
 }
 
+private fun found(o: JSONObject?): Long? =
+    if (o != null && o.optBoolean("found")) (o.opt("treatmentDate") as? Number)?.toLong()?.takeIf { it > 0 } else null
+
+/** When the sensor went on: the later of the logged sensor change and sensor start, whichever are there. */
+fun parseSensorStart(body: String): Long? {
+    val s = JSONObject(body).optJSONObject("sage") ?: return null
+    return listOfNotNull(found(s.optJSONObject("Sensor Change")), found(s.optJSONObject("Sensor Start"))).maxOrNull()
+}
+
+fun parsePodStart(body: String, key: String): Long? = found(JSONObject(body).optJSONObject(key))
+
 class Feed(private val base: String) {
     fun readings(since: Long, now: Long): List<Reading> {
         val count = ceil((now - since) / (5.0 * MIN) * 1.3).toInt() + 20
@@ -49,6 +60,10 @@ class Feed(private val base: String) {
     }
 
     fun band(): Band? = get("/api/v1/status.json", ::parseBand)
+    fun sensorStart(): Long? = get("/api/v2/properties/sage", ::parseSensorStart)
+    fun podStart(): Long? =
+        get("/api/v2/properties/cage") { parsePodStart(it, "cage") }
+            ?: get("/api/v2/properties/iage") { parsePodStart(it, "iage") }
 
     private fun <T> get(path: String, parse: (String) -> T): T {
         var c: HttpURLConnection? = null

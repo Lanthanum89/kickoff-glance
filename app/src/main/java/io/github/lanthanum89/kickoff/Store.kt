@@ -32,6 +32,8 @@ data class Snapshot(
     val readings: List<Reading> = emptyList(),
     val band: Band = FALLBACK_BAND,
     val bandAt: Long = 0,
+    val sensorStart: Long? = null,
+    val podStart: Long? = null,
     val fetchedAt: Long = 0,
     val fails: Int = 0,
     val error: String? = null,
@@ -47,10 +49,16 @@ data class Settings(
     val showNumber: Boolean = true,
     val highsSpeak: Boolean = true,
     val nudges: Boolean = true,
+    val showChanges: Boolean = true,
     val kit: Int = 0,
     val ball: Int = 0,
 ) {
     fun play(s: Snapshot, now: Long): Play = play(s.current(now), s.band, highsSpeak, s.loading)
+
+    /** The lines about a sensor or pod change that go on the child's screen. Empty most of the time. */
+    fun changes(s: Snapshot, now: Long): List<String> =
+        if (!showChanges) emptyList()
+        else listOfNotNull(changeWords("sensor", sensorLife(s.sensorStart, now)), changeWords("pod", podLife(s.podStart, now)))
 }
 
 /** Everything the app remembers, held on this phone only. There is no name in it, and nowhere to type one. */
@@ -74,6 +82,7 @@ object Store {
             showNumber = prefs.getBoolean("showNumber", true),
             highsSpeak = prefs.getBoolean("highsSpeak", true),
             nudges = prefs.getBoolean("nudges", true),
+            showChanges = prefs.getBoolean("showChanges", true),
             kit = prefs.getInt("kit", 0).mod(KITS.size),
             ball = prefs.getInt("ball", 0).mod(Ball.entries.size),
         )
@@ -89,6 +98,7 @@ object Store {
             putBoolean("showNumber", s.showNumber)
             putBoolean("highsSpeak", s.highsSpeak)
             putBoolean("nudges", s.nudges)
+            putBoolean("showChanges", s.showChanges)
             putInt("kit", s.kit)
             putInt("ball", s.ball)
         }
@@ -122,12 +132,16 @@ object Store {
             } catch (e: FeedException) {
                 old.copy(fails = old.fails + 1, error = e.message)
             }
-            // The site's target range, every 15 minutes. If it can't be read, the last one known carries on.
+            // The site's target range and the sensor and pod changes, every 15 minutes. Each on its own, so one the
+            // link doesn't share can't hold up the others. What can't be read keeps its last known value.
             if (next.error == null && now - next.bandAt > 15 * MIN) {
-                try {
-                    next = next.copy(band = feed.band() ?: next.band, bandAt = now)
-                } catch (_: FeedException) {
-                }
+                fun <T> part(old: T, f: () -> T): T = try { f() } catch (_: FeedException) { old }
+                next = next.copy(
+                    band = part(next.band) { feed.band() ?: next.band },
+                    sensorStart = part(next.sensorStart, feed::sensorStart),
+                    podStart = part(next.podStart, feed::podStart),
+                    bandAt = now,
+                )
             }
             if (_settings.value.link == link) show(next)
         }
@@ -137,6 +151,7 @@ object Store {
         val o = JSONObject()
             .put("t", JSONArray(s.readings.map { it.t })).put("g", JSONArray(s.readings.map { it.mgdl }))
             .put("low", s.band.low).put("high", s.band.high).put("band", s.bandAt).put("fetched", s.fetchedAt)
+            .put("sensor", s.sensorStart ?: 0).put("pod", s.podStart ?: 0)
         synchronized(file) {
             try {
                 val out = file.startWrite()
@@ -162,6 +177,7 @@ object Store {
             readings = List(t.length()) { Reading(t.getLong(it), g.getDouble(it)) },
             band = Band(o.getDouble("low"), o.getDouble("high")),
             bandAt = o.getLong("band"), fetchedAt = o.getLong("fetched"),
+            sensorStart = o.optLong("sensor").takeIf { it > 0 }, podStart = o.optLong("pod").takeIf { it > 0 },
         )
     } catch (_: IOException) {
         Snapshot() // first run

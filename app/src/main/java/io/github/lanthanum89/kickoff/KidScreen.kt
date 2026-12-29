@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +36,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
 import kotlinx.coroutines.withTimeoutOrNull
 
 val Rounded = FontFamily(Font(R.font.rounded), Font(R.font.rounded_bold, FontWeight.Bold))
@@ -55,13 +60,14 @@ val Rounded = FontFamily(Font(R.font.rounded), Font(R.font.rounded_bold, FontWei
 const val HOLD_MS = 2000L
 
 /**
- * All the child sees: one sentence, the number if the grown-ups left it on, and the picture.
+ * All the child sees: the number, big, with the line that shows where it sits, then one sentence and the picture.
+ * With the number turned off by the grown-ups, the sentence takes its place.
  * A tap anywhere on the sentence or the picture reads the sentence aloud.
  * The shirt and the ball are the only things to change, and neither has anything to do with the reading.
  */
 @Composable
 fun KidScreen(
-    play: Play, c: Current, settings: Settings, night: Boolean,
+    play: Play, c: Current, band: Band, changes: List<String>, settings: Settings, night: Boolean,
     onSpeak: () -> Unit, onKit: () -> Unit, onBall: () -> Unit, onGrownUps: () -> Unit,
 ) {
     val arrow = c.trend.arrow.takeIf { !c.stale }
@@ -70,6 +76,7 @@ fun KidScreen(
     val top = Color(sky(play, night).first)
     val plate = if (night) Color(0xFF16202E) else Color(0xF7FFFFFF)
     val ink = if (night) Color(0xFFF1F4F8) else Color(0xFF1B1B1B)
+    val context = LocalContext.current
     val number = settings.showNumber && !c.stale && c.reading != null
 
     // The ball only turns while it is rolling along the ground.
@@ -85,20 +92,39 @@ fun KidScreen(
         Column(
             Modifier.fillMaxSize()
                 .clickable(onClickLabel = "Hear it", onClick = onSpeak)
-                .clearAndSetSemantics { contentDescription = spoken(play, c, settings.showNumber); onClick("Hear it") { onSpeak(); true } }
+                .clearAndSetSemantics { contentDescription = (listOf(spoken(play, c, settings.showNumber)) + changes).joinToString(" "); onClick("Hear it") { onSpeak(); true } }
         ) {
             Column(
-                Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 12.dp)
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 8.dp)
                     .fillMaxWidth().shadow(4.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(plate)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (number) {
+                    // The number comes first and biggest, with a line under it that shows where it sits. That is all the
+                    // line does: there is no score, and no part of it is called good or bad.
+                    Text(c.value, color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 76.sp, lineHeight = 80.sp)
+                    val face = remember { ResourcesCompat.getFont(context, R.font.rounded_bold) }
+                    Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+                        drawIntoCanvas {
+                            drawLevels(it.nativeCanvas, size.width, size.height, levelAt(c.reading!!.mgdl, band), band, ink.toArgb(), 1.sp.toPx(), face)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                val long = play.words.length > 20
                 Text(
-                    play.words, color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold,
-                    fontSize = if (play.words.length > 20) 30.sp else 40.sp, lineHeight = if (play.words.length > 20) 36.sp else 46.sp,
-                    textAlign = TextAlign.Center,
+                    play.words, color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    fontSize = if (number) 26.sp else if (long) 30.sp else 40.sp, lineHeight = if (number) 32.sp else if (long) 36.sp else 46.sp,
                 )
-                if (number) Text(c.value, color = ink.copy(alpha = 0.75f), fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            }
+            // A sensor or pod change that is coming up: a job on the list, in the same calm plate as everything else.
+            for (line in changes) {
+                Text(
+                    line, color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp)).background(plate).padding(horizontal = 16.dp, vertical = 10.dp),
+                )
             }
             Canvas(Modifier.fillMaxWidth().weight(1f)) {
                 drawIntoCanvas { drawScene(it.nativeCanvas, size.width, size.height, play, arrow, kit, ball, night, spin) }

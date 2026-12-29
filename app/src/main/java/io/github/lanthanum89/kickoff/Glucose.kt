@@ -153,9 +153,85 @@ fun play(c: Current, band: Band, highsSpeak: Boolean = true, loading: Boolean = 
     }
 }
 
-/** What a screen reader, the widget and the notification say: the sentence, then the number if it is on show. */
+/**
+ * Where a reading sits on the levels line, from 0 at the left to 1 at the right. The line is there to teach what the
+ * number means, so its three parts are named as the grown-ups name them: low, in range, high. Each part has a fixed
+ * share of the line, so "in range" is always the wide middle whatever the feed's target is.
+ */
+const val LINE_FROM_MGDL = 36.0 // 2.0 mmol/L
+const val LINE_TO_MGDL = 400.0 // 22.2 mmol/L
+const val LINE_LOW_END = 0.22f // 3.9
+const val LINE_HIGH_START = 0.66f // the top of the target range
+const val LINE_VERY_HIGH_START = 0.86f // 13.9
+
+fun levelAt(mgdl: Double, band: Band): Float {
+    val top = band.high.coerceIn(HYPO_MGDL + 1, VERY_HIGH_MGDL - 1)
+    val stops = listOf(LINE_FROM_MGDL to 0f, HYPO_MGDL to LINE_LOW_END, top to LINE_HIGH_START, VERY_HIGH_MGDL to LINE_VERY_HIGH_START, LINE_TO_MGDL to 1f)
+    val g = mgdl.coerceIn(LINE_FROM_MGDL, LINE_TO_MGDL)
+    val i = (stops.indexOfLast { it.first <= g }).coerceIn(0, stops.size - 2)
+    val (g0, x0) = stops[i]
+    val (g1, x1) = stops[i + 1]
+    return x0 + (x1 - x0) * ((g - g0) / (g1 - g0)).toFloat()
+}
+
+/** What a screen reader, the widget and the notification say: the number first if it is on show, then the sentence. */
 fun spoken(p: Play, c: Current, showNumber: Boolean): String =
-    if (showNumber && !c.stale && c.reading != null) "${p.words} ${c.value}, ${c.trend.arrow?.words ?: "no trend yet"}." else p.words
+    if (showNumber && !c.stale && c.reading != null) "${c.value}, ${c.trend.arrow?.words ?: "no trend yet"}. ${p.words}" else p.words
+
+// Sensor and pod life, with CGM Glance's figures: a Dexcom G7 and an Omnipod. Fixed in the code, as they are there.
+const val SENSOR_MS = 10 * DAY
+const val SENSOR_GRACE_MS = 12 * HOUR
+const val SENSOR_WARN_MS = 24 * HOUR
+const val POD_MS = 72 * HOUR
+const val POD_GRACE_MS = 8 * HOUR
+const val POD_WARN_MS = 12 * HOUR
+const val CHANGE_FORGOTTEN_MS = DAY // this long past its grace, the feed has simply not been told about the new one
+
+/** FINE: plenty of time. SOON: a change is coming. DUE: it has run out. LOST: so long ago that the feed must have missed the change. */
+enum class Stage { FINE, SOON, DUE, LOST }
+
+/** left is until it runs out, graceLeft until it stops working altogether. Either can be negative. */
+data class Life(val stage: Stage, val left: Long, val graceLeft: Long)
+
+fun sensorLife(start: Long?, now: Long): Life? = life(start, now, SENSOR_MS, SENSOR_GRACE_MS, SENSOR_WARN_MS)
+fun podLife(start: Long?, now: Long): Life? = life(start, now, POD_MS, POD_GRACE_MS, POD_WARN_MS)
+
+/** Null when the feed has no change logged. A change dated in the future is not believed either. */
+private fun life(start: Long?, now: Long, session: Long, grace: Long, warn: Long): Life? {
+    if (start == null || start > now + 2 * MIN) return null
+    val left = start + session - now
+    val graceLeft = left + grace
+    val stage = when {
+        graceLeft <= -CHANGE_FORGOTTEN_MS -> Stage.LOST
+        left <= 0 -> Stage.DUE
+        left <= warn -> Stage.SOON
+        else -> Stage.FINE
+    }
+    return Life(stage, left, graceLeft)
+}
+
+/**
+ * What the child is told about a sensor or pod: nothing while there is plenty of time, a plain heads-up when a change is
+ * coming, and "tell a grown-up" once it has run out. A change is a job to be done, never something that went wrong.
+ * Nothing is said when the feed has no change logged or has plainly missed one, so an old record can't nag for ever.
+ */
+fun changeWords(what: String, life: Life?): String? = when (life?.stage) {
+    Stage.SOON -> "New $what soon."
+    Stage.DUE -> "Time for a new $what. Tell a grown-up."
+    else -> null
+}
+
+/** The same for the grown-up corner, in figures. by is the time it runs out, already written out. */
+fun changeDetail(what: String, life: Life?, by: String): String {
+    val name = what.replaceFirstChar { it.uppercase() }
+    return when {
+        life == null -> "$name: no change found in the feed."
+        life.stage == Stage.LOST -> "$name: the last change in the feed ran out ${duration(life.left)} ago, so a newer one is missing from the feed."
+        life.stage == Stage.DUE && life.graceLeft > 0 -> "$name: ran out at $by. ${duration(life.graceLeft)} of grace left."
+        life.stage == Stage.DUE -> "$name: ran out at $by, and its grace has ended."
+        else -> "$name: ${duration(life.left)} left, until $by."
+    }
+}
 
 /** Gentle notifications for lows only. Each fires once when its condition starts, and is ready again only once that has clearly ended. */
 enum class Nudge { LOW, LOW_SOON }

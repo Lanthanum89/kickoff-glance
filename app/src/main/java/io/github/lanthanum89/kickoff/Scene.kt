@@ -276,6 +276,45 @@ private fun star(cx: Float, cy: Float, r: Float) = Path().apply {
     close()
 }
 
+/**
+ * The levels line: low, in range and high, with a marker where the reading is and the two numbers where the parts meet.
+ * It names where the number sits and nothing else. No part is called good or bad, and nothing is counted or kept.
+ * at is from levelAt, or null to leave the marker off. sp is how many pixels one sp of text is.
+ */
+fun drawLevels(c: Canvas, w: Float, h: Float, at: Float?, band: Band, ink: Int, sp: Float, face: android.graphics.Typeface?) {
+    val r = h * 0.11f
+    val pad = r * 1.6f
+    val left = pad
+    val right = w - pad
+    val mid = h * 0.5f
+    fun x(f: Float) = left + (right - left) * f
+    val veryLow = levelAt(VERY_LOW_MGDL, band)
+    val parts = listOf(
+        0f to 0xFFE8502B.toInt(), veryLow to 0xFFFFB627.toInt(), LINE_LOW_END to 0xFF4CAF50.toInt(),
+        LINE_HIGH_START to 0xFFFFD98A.toInt(), LINE_VERY_HIGH_START to 0xFFFFB627.toInt(), 1f to 0,
+    )
+    c.save()
+    c.clipPath(Path().apply { addRoundRect(RectF(left, mid - r, right, mid + r), r, r, Path.Direction.CW) })
+    for (i in 0 until parts.size - 1) c.drawRect(x(parts[i].first), mid - r, x(parts[i + 1].first), mid + r, fill(parts[i].second))
+    c.restore()
+
+    val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; textSize = 15 * sp; textAlign = Paint.Align.CENTER; typeface = face }
+    val figures = Paint(words).apply { textSize = 13 * sp; alpha = 190 }
+    c.drawText("Low", x(LINE_LOW_END / 2), h - 2 * sp, words)
+    c.drawText("In range", x((LINE_LOW_END + LINE_HIGH_START) / 2), h - 2 * sp, words)
+    c.drawText("High", x((LINE_HIGH_START + 1f) / 2), h - 2 * sp, words)
+    for ((f, g) in listOf(LINE_LOW_END to HYPO_MGDL, LINE_HIGH_START to band.high.coerceIn(HYPO_MGDL + 1, VERY_HIGH_MGDL - 1))) {
+        c.drawLine(x(f), mid - r * 1.5f, x(f), mid + r * 1.5f, line(ink, 1.5f * sp))
+        c.drawText(mmol(g), x(f), mid - r * 1.5f - 4 * sp, figures)
+    }
+    if (at != null) {
+        c.drawCircle(x(at), mid, r * 1.7f, fill(WHITE))
+        // Always dark on white, so it shows on the dark card too
+        c.drawCircle(x(at), mid, r * 1.7f, line(INK, 3f * sp))
+        c.drawCircle(x(at), mid, r * 0.55f, fill(INK))
+    }
+}
+
 /** A football shirt in the kit's colours, for the button that changes it. */
 fun drawShirt(c: Canvas, cx: Float, cy: Float, s: Float, kit: Kit) {
     val body = Path().apply {

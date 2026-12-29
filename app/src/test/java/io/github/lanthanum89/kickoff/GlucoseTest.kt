@@ -89,6 +89,11 @@ class GlucoseTest {
     /** The only thing the app ever asks the child to do is find a grown-up. */
     @Test fun sentencesOnlyEverAskForAGrownUp() {
         val never = listOf("eat", "drink", "juice", "sweet", "snack", "sugar", "insulin", "inject", "run", "rest", "bad", "good", "well done", "naughty")
+        val changes = listOf("sensor", "pod").flatMap { w -> Stage.entries.mapNotNull { changeWords(w, Life(it, 0, 0)) } }
+        for (line in changes) {
+            for (n in never + listOf("late", "forgot", "should", "must", "failed", "expired")) assertFalse("\"$line\" says \"$n\"", Regex("\\b$n\\b").containsMatchIn(line.lowercase()))
+            assertTrue(line, line.length <= 40)
+        }
         for (p in Play.entries) {
             val words = p.words.lowercase()
             for (n in never) assertFalse("$p says \"$n\"", Regex("\\b$n\\b").containsMatchIn(words))
@@ -99,9 +104,58 @@ class GlucoseTest {
 
     @Test fun whatIsSaidAloud() {
         val c = current(steady(100.0), now)
-        assertEquals("Game on! 5.5, steady.", spoken(Play.GAME_ON, c, true))
+        assertEquals("5.5, steady. Game on!", spoken(Play.GAME_ON, c, true))
         assertEquals("Game on!", spoken(Play.GAME_ON, c, false))
         assertEquals(Play.NO_BALL.words, spoken(Play.NO_BALL, current(steady(100.0), now + HOUR), true)) // never an old number
+    }
+
+    /** The line only says where the number sits: low on the left, in range in the wide middle, high on the right. */
+    @Test fun theLevelsLinePutsEachReadingInItsPart() {
+        assertEquals(0f, levelAt(20.0, band), 0f)
+        assertEquals(LINE_LOW_END, levelAt(HYPO_MGDL, band), 0.001f)
+        assertEquals(LINE_HIGH_START, levelAt(180.0, band), 0.001f)
+        assertEquals(LINE_VERY_HIGH_START, levelAt(VERY_HIGH_MGDL, band), 0.001f)
+        assertEquals(1f, levelAt(600.0, band), 0f)
+        assertTrue(levelAt(VERY_LOW_MGDL, band) in 0.05f..LINE_LOW_END)
+        assertEquals((LINE_LOW_END + LINE_HIGH_START) / 2, levelAt(125.0, band), 0.001f) // halfway through the range is halfway along it
+        val all = (20..600 step 5).map { levelAt(it.toDouble(), band) }
+        assertEquals(all.sorted(), all) // a higher reading is never further left
+        // Whatever the feed's target is, "in range" keeps the same share of the line.
+        assertEquals(LINE_HIGH_START, levelAt(160.0, Band(70.0, 160.0)), 0.001f)
+        assertEquals(LINE_HIGH_START, levelAt(249.0, Band(70.0, 400.0)), 0.001f)
+    }
+
+    @Test fun sensorAndPodChanges() {
+        fun pod(hoursOn: Int) = podLife(now - hoursOn * HOUR, now)
+        fun sensor(hoursOn: Int) = sensorLife(now - hoursOn * HOUR, now)
+        // CGM Glance's figures: a pod lasts 72 hours with 8 of grace, a sensor 10 days with 12 hours of grace.
+        assertEquals(listOf(Stage.FINE, Stage.SOON, Stage.DUE, Stage.DUE, Stage.LOST), listOf(59, 61, 73, 81, 105).map { pod(it)!!.stage })
+        assertEquals(listOf(Stage.FINE, Stage.SOON, Stage.DUE, Stage.LOST), listOf(215, 217, 241, 277).map { sensor(it)!!.stage })
+        assertNull(podLife(null, now))
+        assertNull(podLife(now + HOUR, now)) // a change dated in the future is not believed
+        // The child hears nothing until a change is coming, and nothing from a record the feed has plainly left behind.
+        assertNull(changeWords("pod", pod(10)))
+        assertEquals("New pod soon.", changeWords("pod", pod(61)))
+        assertEquals("Time for a new pod. Tell a grown-up.", changeWords("pod", pod(73)))
+        assertNull(changeWords("pod", pod(105)))
+        assertNull(changeWords("sensor", null))
+        assertEquals("New sensor soon.", changeWords("sensor", sensor(217)))
+        // The grown-ups get the figures.
+        assertEquals("Pod: 11h 0m left, until Tue 14:05.", changeDetail("pod", pod(61), "Tue 14:05"))
+        assertEquals("Pod: ran out at Tue 14:05. 7h 0m of grace left.", changeDetail("pod", pod(73), "Tue 14:05"))
+        assertEquals("Pod: ran out at Tue 14:05, and its grace has ended.", changeDetail("pod", pod(81), "Tue 14:05"))
+        assertEquals("Sensor: no change found in the feed.", changeDetail("sensor", null, ""))
+        assertTrue(changeDetail("pod", pod(105), "").contains("missing from the feed"))
+    }
+
+    @Test fun parsesSensorAndPodChanges() {
+        val sage = """{"sage":{"Sensor Start":{"found":true,"treatmentDate":1000},"Sensor Change":{"found":true,"treatmentDate":3000,"notes":"<b>x</b>"}}}"""
+        assertEquals(3000L, parseSensorStart(sage))
+        assertNull(parseSensorStart("""{"sage":{"Sensor Start":{"found":false,"treatmentDate":1000}}}"""))
+        assertNull(parseSensorStart("{}"))
+        assertEquals(5000L, parsePodStart("""{"cage":{"found":true,"treatmentDate":5000}}""", "cage"))
+        assertNull(parsePodStart("""{"cage":{"found":false}}""", "cage"))
+        assertNull(parsePodStart("{}", "iage"))
     }
 
     @Test fun nudgesAreForLowsOnlyAndFireOnce() {
