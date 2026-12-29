@@ -1,0 +1,56 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', LICENSE]
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', LICENSE]
+  workflow_dispatch:
+permissions:
+  contents: read # only the build job, which publishes, gets more
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with: { gradle-version: 8.14.3 }
+      - name: Test and lint
+        run: gradle testDebugUnitTest lintDebug --console=plain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: shots, path: app/build/shots, retention-days: 7 }
+  build:
+    # Not for a pull request: its code hasn't been read yet, so it gets neither the signing key nor a token that can write.
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # to publish the APK as a release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with: { gradle-version: 8.14.3 }
+      - name: Signed APK
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          test -n "$KEYSTORE" || { echo "::error::Signing key secret is missing"; exit 1; }
+          printf %s "$KEYSTORE" | base64 -d > "$KEYSTORE_FILE"
+          gradle assembleRelease --console=plain
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          mv app/build/outputs/apk/release/app-release.apk kickoff.apk
+          rm "$KEYSTORE_FILE"
+      - name: Publish
+        if: github.event_name == 'push'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "v0.1.${{ github.run_number }}" kickoff.apk --target "$GITHUB_SHA" --title "0.1.${{ github.run_number }}" --notes "$(git log -1 --format=%B | sed '/^Co-Authored-By/d')"
