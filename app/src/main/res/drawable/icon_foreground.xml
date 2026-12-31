@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon, front layer: the ball rolling on the centre circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:pathData="M30.4,75.5a23.6,6.4 0,1 1,47.2 0a23.6,6.4 0,1 1,-47.2 0z" />
+    <path android:fillColor="#000000" android:fillAlpha="0.25" android:pathData="M42,76.6a14,3 0,1 1,28 0a14,3 0,1 1,-28 0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M24.5,51.5h6.5M27,59.5h4.5" />
+    <path android:fillColor="#FFFFFF" android:pathData="M35.5,56.5a20.5,20.5 0,1 1,41 0a20.5,20.5 0,1 1,-41 0z" />
+    <path android:fillColor="#1B1B1B" android:pathData="M59.17,43.77L53.29,36.75L53.68,36.13A20.5,20.5 0,0 1,67.61,39.61L67.66,40.34zM69.09,55.58L73.94,47.82L74.65,48A20.5,20.5 0,0 1,75.65,62.33L74.97,62.6zM60.91,68.66L69.8,70.88L69.85,71.61A20.5,20.5 0,0 1,56.53,76.99L56.06,76.43zM45.95,64.93L46.59,74.07L45.91,74.34A20.5,20.5 0,0 1,36.67,63.34L37.06,62.72zM44.87,49.55L36.38,52.98L35.91,52.42A20.5,20.5 0,0 1,43.52,40.23L44.23,40.41zM57.88,48.94L63.77,55.96L58.92,63.72L50.03,61.51L49.39,52.37z" />
+    <path android:strokeColor="#1B1B1B" android:strokeWidth="1.7" android:pathData="M57.72,49.6L59.34,43.11M63.09,56L69.77,55.54M58.66,63.09L61.17,69.3M50.55,61.07L45.43,65.37M49.97,52.73L44.3,49.19" />
+    <path android:strokeColor="#1B1B1B" android:strokeWidth="2.2" android:pathData="M35.5,56.5a20.5,20.5 0,1 1,41 0a20.5,20.5 0,1 1,-41 0z" />
+</vector>

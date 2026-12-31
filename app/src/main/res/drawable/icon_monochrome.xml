@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon in one colour, for themed icons. The phone picks the colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.8" android:strokeLineCap="round" android:pathData="M25.5,46h5.5M23.4,54h5.8M25.5,62h5.5" />
+    <path android:fillColor="#FFFFFF" android:pathData="M60.25,40.96L54.22,33.77L54.62,33.14A21,21 0,0 1,68.9,36.7L68.95,37.45zM70.41,53.06L75.38,45.11L76.11,45.29A21,21 0,0 1,77.13,59.97L76.44,60.25zM62.03,66.46L71.14,68.73L71.19,69.48A21,21 0,0 1,57.55,74.99L57.06,74.42zM46.7,62.64L47.36,72L46.66,72.28A21,21 0,0 1,37.2,61.01L37.6,60.37zM45.6,46.88L36.9,50.39L36.42,49.82A21,21 0,0 1,44.22,37.34L44.95,37.52zM58.93,46.26L64.96,53.44L59.99,61.4L50.89,59.13L50.23,49.77z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.2" android:pathData="M58.72,47.11L60.46,40.11M64.08,53.5L71.29,53M59.66,60.58L62.36,67.28M51.56,58.56L46.03,63.2M50.98,50.24L44.86,46.41" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:pathData="M36,54a21,21 0,1 1,42 0a21,21 0,1 1,-42 0z" />
+</vector>
