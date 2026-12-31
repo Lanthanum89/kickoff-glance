@@ -172,13 +172,32 @@ fun drawScene(c: Canvas, w: Float, h: Float, play: Play, arrow: Arrow?, kit: Kit
         }
     }
     ball(c, cx, cy, r, ball, spin)
+}
 
-    // And an arrow beside it, the same way the grown-ups' arrow points
-    if (go != null) {
-        val double = arrow == Arrow.UP_FAST || arrow == Arrow.DOWN_FAST
-        val ax = cx + r * 2.1f
-        pointer(c, ax, cy, r * 0.8f, go)
-        if (double) pointer(c, ax + r * 1.15f, cy, r * 0.8f, go)
+/** How wide the arrow beside the number is, as a share of its height: a fast rise or drop has two. */
+fun arrowWidth(a: Arrow): Float = if (a == Arrow.UP_FAST || a == Arrow.DOWN_FAST) 1.9f else 1f
+
+/**
+ * The arrow that sits beside the number, the same way the grown-ups' arrow points: straight across when steady,
+ * sloping for a gentle change, straight up or down for a fast one, and doubled for a very fast one.
+ * It fills a box h high and h times [arrowWidth] wide.
+ */
+fun drawArrow(c: Canvas, w: Float, h: Float, arrow: Arrow, ink: Int) {
+    val go = heading(arrow) ?: (1f to 0f)
+    val s = h * 0.42f
+    val angle = Math.toDegrees(Math.atan2(go.second.toDouble(), go.first.toDouble())).toFloat()
+    val shape = Path().apply {
+        moveTo(s, 0f); lineTo(0f, -s * 0.85f); lineTo(0f, -s * 0.35f); lineTo(-s, -s * 0.35f)
+        lineTo(-s, s * 0.35f); lineTo(0f, s * 0.35f); lineTo(0f, s * 0.85f); close()
+    }
+    val paint = fill(ink).apply { pathEffect = android.graphics.CornerPathEffect(s * 0.12f) }
+    val centres = if (arrowWidth(arrow) > 1f) listOf(h * 0.5f, w - h * 0.5f) else listOf(w * 0.5f)
+    for (x in centres) {
+        c.save()
+        c.translate(x, h * 0.5f)
+        c.rotate(angle)
+        c.drawPath(shape, paint)
+        c.restore()
     }
 }
 
@@ -188,21 +207,6 @@ private fun cloud(c: Canvas, x: Float, y: Float, s: Float) {
     c.drawCircle(x + s * 1.1f, y + s * 0.15f, s * 0.8f, p)
     c.drawCircle(x - s * 1.1f, y + s * 0.2f, s * 0.7f, p)
     c.drawRoundRect(RectF(x - s * 1.8f, y + s * 0.1f, x + s * 1.9f, y + s * 0.95f), s * 0.5f, s * 0.5f, p)
-}
-
-/** A chunky arrow with a dark edge, pointing the way given. */
-private fun pointer(c: Canvas, x: Float, y: Float, s: Float, go: Pair<Float, Float>) {
-    val angle = Math.toDegrees(Math.atan2(go.second.toDouble(), go.first.toDouble())).toFloat()
-    val p = Path().apply {
-        moveTo(s, 0f); lineTo(0f, -s * 0.85f); lineTo(0f, -s * 0.35f); lineTo(-s, -s * 0.35f)
-        lineTo(-s, s * 0.35f); lineTo(0f, s * 0.35f); lineTo(0f, s * 0.85f); close()
-    }
-    c.save()
-    c.translate(x, y)
-    c.rotate(angle)
-    c.drawPath(p, fill(WHITE))
-    c.drawPath(p, line(INK, s * 0.16f))
-    c.restore()
 }
 
 private fun whistle(c: Canvas, x: Float, y: Float, s: Float, rays: Int) {

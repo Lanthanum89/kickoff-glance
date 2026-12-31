@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 
@@ -29,6 +30,12 @@ fun updateWidgets(context: Context) {
     }
 }
 
+/** The biggest size, in sp up to 38, at which the number fits in this much room. Digits are about 0.6 of the size wide. */
+fun numberSp(value: String, roomDp: Float): Float {
+    val ems = value.sumOf { if (it == '.' || it == '-') 0.3 else 0.6 }.toFloat().coerceAtLeast(0.6f)
+    return (roomDp / ems).coerceIn(18f, 38f)
+}
+
 /** The same picture as the screen, small, with the sentence beside it. */
 fun widget(context: Context, widthDp: Int, heightDp: Int): RemoteViews {
     val s = Store.snapshot.value
@@ -47,7 +54,22 @@ fun widget(context: Context, widthDp: Int, heightDp: Int): RemoteViews {
     v.setTextViewText(R.id.words, p.words)
     val number = settings.showNumber && !c.stale && c.reading != null
     v.setViewVisibility(R.id.number, if (number) View.VISIBLE else View.GONE)
-    if (number) v.setTextViewText(R.id.number, c.value)
+    val arrow = c.trend.arrow.takeIf { number }
+    v.setViewVisibility(R.id.arrow, if (arrow != null) View.VISIBLE else View.GONE)
+    if (number) {
+        v.setTextViewText(R.id.number, c.value)
+        // The number shrinks to leave room for its arrow, so the two always share one line.
+        val ah = 24f
+        val aw = if (arrow != null) ah * arrowWidth(arrow) + 4f else 0f
+        val room = widthDp * 0.45f - 16f - aw
+        val sp = numberSp(c.value, room / context.resources.configuration.fontScale)
+        v.setTextViewTextSize(R.id.number, TypedValue.COMPLEX_UNIT_SP, sp)
+        if (arrow != null) {
+            val bh = (ah * d).toInt()
+            val bw = (ah * arrowWidth(arrow) * d).toInt()
+            v.setImageViewBitmap(R.id.arrow, bitmap(bw, bh) { drawArrow(it, bw.toFloat(), bh.toFloat(), arrow, 0xFF1B1B1B.toInt()) })
+        }
+    }
     v.setOnClickPendingIntent(android.R.id.background, Alerts.open(context))
     v.setContentDescription(android.R.id.background, spoken(p, c, settings.showNumber))
     return v

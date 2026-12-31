@@ -26,8 +26,10 @@ One screen, no scrolling, no menus. The number, a line that shows where it sits,
 | Very low, under 3.0 | Red sky, a bigger whistle | "Get a grown-up now." |
 | No reading for 15 minutes | Grey sky, empty pitch | "Can't see the ball. Ask a grown-up." |
 
-- **The ball is the trend arrow:** rolling along the ground when steady, climbing or dropping when the reading is,
-  with an arrow beside it that points the same way as the grown-ups' arrow.
+- **An arrow beside the number** points the way it is going, the same way as the grown-ups' arrow: straight across
+  when steady, sloping or straight up and down when it is changing, and doubled when it is changing very fast. The
+  widget has the same arrow beside its number.
+- **The ball moves the same way:** rolling along the ground when steady, climbing or dropping when the reading is.
 - **Below the feed's target but not under 3.9** is "below range" in CGM Glance. Here it is still "Game on!", because
   there is nothing for the child to do about it.
 - **The number comes first,** big, in mmol/L, so the child learns their levels. Under it a line marks where it sits:

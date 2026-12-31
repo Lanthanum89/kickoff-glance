@@ -1,5 +1,6 @@
 package io.github.lanthanum89.kickoff
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -27,11 +29,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -52,12 +60,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 val Rounded = FontFamily(Font(R.font.rounded), Font(R.font.rounded_bold, FontWeight.Bold))
 
 /** How long the Grown-ups button has to be held before it asks its sum. */
 const val HOLD_MS = 2000L
+
+/** How long the button goes on saying that it needs holding, after a tap or a hold that ended early. */
+const val HINT_MS = 3000L
 
 /**
  * All the child sees: the number, big, with the line that shows where it sits, then one sentence and the picture.
@@ -103,7 +116,16 @@ fun KidScreen(
                 if (number) {
                     // The number comes first and biggest, with a line under it that shows where it sits. That is all the
                     // line does: there is no score, and no part of it is called good or bad.
-                    Text(c.value, color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 76.sp, lineHeight = 80.sp)
+                    // Its arrow sits beside it and points the way it is going, so the two are read together.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.value, color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 76.sp, lineHeight = 80.sp, maxLines = 1, softWrap = false)
+                        if (arrow != null) {
+                            Spacer(Modifier.width(8.dp))
+                            Canvas(Modifier.height(44.dp).width(44.dp * arrowWidth(arrow))) {
+                                drawIntoCanvas { drawArrow(it.nativeCanvas, size.width, size.height, arrow, ink.toArgb()) }
+                            }
+                        }
+                    }
                     val face = remember { ResourcesCompat.getFont(context, R.font.rounded_bold) }
                     Canvas(Modifier.fillMaxWidth().height(72.dp)) {
                         drawIntoCanvas {
@@ -138,17 +160,58 @@ fun KidScreen(
             Spacer(Modifier.width(12.dp))
             RoundButton("Change ball. Now ${ball.title}", plate, onBall) { s -> drawBall(this, s / 2, s / 2, s * 0.3f, ball) }
             Spacer(Modifier.weight(1f))
-            // Small and quiet, and a tap does nothing: it has to be held, and then it asks a sum.
-            Text(
-                "Grown-ups", color = ink.copy(alpha = 0.8f), fontFamily = Rounded, fontSize = 14.sp,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(plate.copy(alpha = 0.6f))
-                    .pointerInput(Unit) {
-                        detectTapGestures(onPress = { if (withTimeoutOrNull(HOLD_MS) { tryAwaitRelease() } == null) onGrownUps() })
-                    }
-                    .semantics { role = Role.Button; contentDescription = "Grown-ups. Press and hold."; onClick { onGrownUps(); true } }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+            HoldButton(plate, ink, onGrownUps)
         }
+    }
+}
+
+/**
+ * Quiet, and a tap does not open it: it has to be held, and then it asks a sum. It fills up while it is held, so the
+ * wait never comes as a surprise, and empties again if the finger lifts or slides off early.
+ */
+@Composable
+private fun HoldButton(plate: Color, ink: Color, onHeld: () -> Unit) {
+    val fill = remember { Animatable(0f) }
+    var holding by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(hint) {
+        if (hint) {
+            delay(HINT_MS)
+            hint = false
+        }
+    }
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(plate.copy(alpha = 0.85f))
+            .drawBehind { drawRect(ink.copy(alpha = 0.3f), size = Size(size.width * fill.value, size.height)) }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    hint = false
+                    holding = true
+                    val filling = scope.launch {
+                        fill.snapTo(0f)
+                        fill.animateTo(1f, tween(HOLD_MS.toInt(), easing = LinearEasing))
+                    }
+                    val letGo = withTimeoutOrNull(HOLD_MS) { tryAwaitRelease() }
+                    filling.cancel()
+                    holding = false
+                    if (letGo == null) {
+                        fill.snapTo(0f)
+                        onHeld()
+                    } else {
+                        hint = true // lifted or slid off early: say what it wants, and empty again
+                        fill.animateTo(0f, tween(250))
+                    }
+                })
+            }
+            .semantics { role = Role.Button; contentDescription = "Grown-ups. Press and hold."; onClick { onHeld(); true } }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (holding) "Keep holding" else if (hint) "Hold for 2 seconds" else "Grown-ups",
+            color = ink, fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+        )
     }
 }
 

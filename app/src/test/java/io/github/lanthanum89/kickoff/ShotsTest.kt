@@ -1,7 +1,10 @@
 package io.github.lanthanum89.kickoff
 
 import android.graphics.Bitmap
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,6 +23,27 @@ class ShotsTest {
         val b = bitmap(w, h) { drawScene(it, w.toFloat(), h.toFloat(), play, arrow, KITS[kit], ball, night) }
         File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
         return b
+    }
+
+    @Test fun everyTrendHasItsOwnArrow() {
+        val h = 96
+        val pics = Arrow.entries.map { a ->
+            val w = (h * arrowWidth(a)).toInt()
+            bitmap(w, h) { drawArrow(it, w.toFloat(), h.toFloat(), a, 0xFF1B1B1B.toInt()) }.also { b ->
+                File(dir, "arrow_${a.name.lowercase()}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            }
+        }
+        // Steady has an arrow too, and no two trends share one.
+        for (i in pics.indices) for (j in i + 1 until pics.size) assertFalse("${Arrow.entries[i]} and ${Arrow.entries[j]}", pics[i].sameAs(pics[j]))
+        // A very fast change has two, so it is wider.
+        assertTrue(pics[0].width > pics[1].width && pics[6].width > pics[5].width)
+    }
+
+    @Test fun widgetNumberLeavesRoomForItsArrow() {
+        assertEquals(38f, numberSp("5.5", 200f), 0.01f)
+        assertTrue(numberSp("13.9", 56f) < 38f)
+        assertTrue(numberSp("13.9", 56f) * 2.1f <= 56f + 0.01f) // four characters: three digits and a point
+        assertEquals(18f, numberSp("13.9", 10f), 0.01f) // never too small to read
     }
 
     @Test fun everyStateHasItsOwnPicture() {
