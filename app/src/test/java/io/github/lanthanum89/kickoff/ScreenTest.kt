@@ -5,8 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -53,11 +56,65 @@ class ScreenTest {
         assertEquals(1, said)
         rule.onNodeWithContentDescription("Change kit. Now Red").performClick()
         assertEquals(1, kit)
-        // A tap on Grown-ups does nothing: it has to be held.
         rule.onNodeWithContentDescription("Grown-ups. Press and hold.").assertIsDisplayed()
         assertEquals(0, asked)
         save("screen_game_on")
     }
+
+    @Test fun grownUpsHasToBeHeld() {
+        var asked = 0
+        val readings = run(100.0, 100.0, 100.0, 100.0, 100.0)
+        val settings = Settings(link = "https://example.test")
+        rule.setContent {
+            val c = current(readings, now)
+            KidScreen(play(c, FALLBACK_BAND, settings.highsSpeak), c, FALLBACK_BAND, emptyList(), settings, false, {}, {}, {}, onGrownUps = { asked++ })
+        }
+        rule.mainClock.autoAdvance = false
+        val button = rule.onNodeWithContentDescription("Grown-ups. Press and hold.")
+        rule.onNodeWithText("Grown-ups", useUnmergedTree = true).assertIsDisplayed()
+
+        // A quick tap opens nothing, and says what the button wants.
+        button.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(100)
+        button.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(0, asked)
+        rule.onNodeWithText("Hold for 2 seconds", useUnmergedTree = true).assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(HINT_MS)
+        rule.onNodeWithText("Grown-ups", useUnmergedTree = true).assertIsDisplayed()
+
+        // Letting go early opens nothing either. It fills while it is held, and the picture shows it part way.
+        button.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(HOLD_MS / 2)
+        rule.onNodeWithText("Keep holding", useUnmergedTree = true).assertIsDisplayed()
+        save("screen_holding")
+        button.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(0, asked)
+        rule.onNodeWithText("Hold for 2 seconds", useUnmergedTree = true).assertIsDisplayed()
+
+        // Sliding off cancels it the same way.
+        button.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(500)
+        button.performTouchInput { moveBy(Offset(0f, -600f)) }
+        rule.mainClock.advanceTimeBy(HOLD_MS)
+        button.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(0, asked)
+
+        // The full two seconds opens it, once.
+        button.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(HOLD_MS + 100)
+        assertEquals(1, asked)
+        button.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(1, asked)
+        rule.onNodeWithText("Grown-ups", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    /** The smallest phone the app allows for, with the widest thing the top plate can hold: a reading over 10 and a double arrow. */
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    @Test fun smallPhone() = picture("screen_small_phone", run(200.0, 216.0, 232.0, 248.0, 264.0))
 
     private fun picture(name: String, readings: List<Reading>, settings: Settings = Settings(link = "https://example.test"), night: Boolean = false, late: Long = 0, changes: List<String> = emptyList()) {
         rule.mainClock.autoAdvance = false
