@@ -122,3 +122,8 @@ signed with the same key, so keep a backup of it.
 - Which device the child will use (own tablet, an old phone, a grown-up's phone). This settles whether nudges and
   the widget are worth having.
 - Whether highs should say anything to the child, or look the same as in range.
+
+## Credits
+
+The logo and launcher icons were designed by
+[mohaaraa099](https://github.com/mohaaraa099).
