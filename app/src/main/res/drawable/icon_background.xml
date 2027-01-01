@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon, back layer: sky, sun and grass. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#6EC3FA" android:pathData="M0,0h108v63h-108z" />
+    <path android:fillColor="#FFE066" android:pathData="M61.8,35.6a8.2,8.2 0,1 1,16.4 0a8.2,8.2 0,1 1,-16.4 0z" />
+    <path android:fillColor="#4CAF50" android:pathData="M0,63h108v45h-108z" />
+    <path android:fillColor="#419E46" android:pathData="M0,74h108v10h-108z" />
+</vector>

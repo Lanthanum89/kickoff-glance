@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One colour, for the status bar: a ball with its centre patch. -->
+<!-- One colour, for the status bar: the ball from the launcher icon, still. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:pathData="M12,12m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M12,8.2 L15.6,10.8 L14.2,15 L9.8,15 L8.4,10.8 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M13.68,5.27L10.9,1.96L10.97,1.85A10.2,10.2 0,0 1,17.67,3.52L17.68,3.65zM18.92,11.52L21.21,7.86L21.33,7.89A10.2,10.2 0,0 1,21.82,14.77L21.69,14.82zM14.6,18.43L18.79,19.48L18.8,19.61A10.2,10.2 0,0 1,12.4,22.19L12.31,22.09zM6.69,16.46L6.99,20.76L6.87,20.81A10.2,10.2 0,0 1,2.43,15.53L2.5,15.41zM6.12,8.32L2.12,9.94L2.03,9.84A10.2,10.2 0,0 1,5.69,3.99L5.82,4.02zM12.89,8.44L15.66,11.74L13.38,15.4L9.19,14.36L8.89,10.05z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.1" android:pathData="M12.78,8.86L13.78,4.84M15.22,11.77L19.36,11.49M13.21,15L14.76,18.84M9.52,14.08L6.35,16.74M9.26,10.29L5.74,8.09" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:pathData="M1.8,12a10.2,10.2 0,1 1,20.4 0a10.2,10.2 0,1 1,-20.4 0z" />
 </vector>
